@@ -1,80 +1,78 @@
 # better-plan-mcp
 
-An MCP server with exactly one tool: `save_plan`. It writes your Cline plan to `PLAN.md` so the coding task starts fresh instead of inheriting the whole planning conversation.
+[![npm version](https://img.shields.io/npm/v/better-plan-mcp.svg)](https://www.npmjs.com/package/better-plan-mcp)
+[![npm downloads](https://img.shields.io/npm/dm/better-plan-mcp.svg)](https://www.npmjs.com/package/better-plan-mcp)
+[![Node](https://img.shields.io/node/v/better-plan-mcp.svg)](https://nodejs.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![MCP](https://img.shields.io/badge/MCP-server-blue.svg)](https://modelcontextprotocol.io)
 
-## The Hook
+**Plan once. Edit freely. Execute in a clean context.**
 
-Switching from Plan → Act mid-conversation in Cline can rewrite the message prefix, disrupting prompt-cache reuse on subsequent requests.
+An MCP server with exactly one tool, `save_plan`. It turns your Cline planning session into a detailed `PLAN.md` roadmap, so a fresh Act task can implement it without inheriting the whole planning conversation.
 
-On DeepSeek, losing cached-prefix reuse can mean paying the uncached input rate for conversation history that would otherwise qualify for discounted cache reads.
+## Why
 
-Worse, the Act agent inherits the entire planning conversation: brainstorming, discarded approaches, dead ends and potentially tens of thousands of tokens of irrelevant context.
+When you switch from Plan to Act in the same conversation, Act inherits everything: brainstorming, discarded approaches, dead ends and corrections. That bloat costs tokens, crowds the context window and can confuse the model. The mode switch can also disrupt prompt-cache reuse.
 
-`better-plan-mcp` breaks that chain. Planning produces a concise, structured `PLAN.md`. You close the planning task and start a fresh Act task that reads the plan and gets straight to implementation.
+`better-plan-mcp` draws a hard line between the two. Only the final decisions cross it.
 
-Less context baggage. Clearer instructions. More room to code. Potentially better cache economics.
-
-## Who is this for?
-
-- Cline users running long Plan → Act sessions.
-- DeepSeek users who care about prompt-cache efficiency.
-- Developers who want a hard boundary between planning and implementation.
-- Anyone who wants a persistent, editable implementation plan instead of one buried in a chat log.
-
-## Benefits
-
-### A real plan you can hold in your hands
-
-A conversation is hard to review systematically; it's a scroll of proposals, corrections and half-decided options. A `PLAN.md` is:
-
-- **Editable.** Fix a step, reorder it, or drop it before the Act task ever runs.
-- **Version-controllable.** Diff it, commit it, keep it in history next to the code it produced.
-- **Inspectable.** Read the whole plan in a minute and catch the wrong assumption now rather than after five failed edits.
-- **Reusable.** The same plan can drive another attempt, another model, or a teammate.
-- **Easy to share.** Send a file, not a transcript.
-
-This is worth having on its own, independently of token savings. The plan becomes the contract; the conversation stays disposable.
-
-**A more stable prefix for cache reuse.** A fresh Act task starts from a small prompt that stays fixed between turns, while a mid-conversation mode switch can rewrite a large prefix. That's a better shape for prompt-cache reuse, so providers that discount cached input can serve more of each request from cache.
-
-**Context isolation.** Act mode no longer inherits the brainstorming, discarded alternatives, dead-end exploration and back-and-forth debate from Plan mode. The previous transcript is not carried into the new task; the only thing that crosses the boundary is the decision itself.
-
-**Cleaner implementation instructions.** Instead of reconstructing requirements from a long conversation, the agent reads one consolidated, ordered plan. That means fewer misreads and fewer "you forgot a constraint from 40 messages ago" loops.
-
-**More room in the context window.** Leaving a long planning transcript behind means the Act task starts with far more headroom for actual work; reading files, running builds, iterating on failures, before compaction starts summarizing the things it should not have to summarize. Planning conversations routinely run to tens of thousands of tokens; a plan does not.
-
-**Cheap to resume.** Task crashed, context got muddled, or you want to split the work across sessions? The plan is still on disk. Start another fresh task and it continues from the next unchecked step, with no planning phase to replay.
-
-**Potentially cheaper turns.** Fewer input tokens and better cache reuse can mean lower bills, but the savings are provider-specific pricing, not a guaranteed discount. On DeepSeek, losing cached-prefix reuse means paying the uncached rate for history that would otherwise be discounted. That pricing gap is where the 30x–50x per-turn figure comes from, and it applies to that failure mode rather than to every workload. Providers with short cache TTLs or aggressive prefix rewriting will see less. Measure it on your own stack.
-
-**One tool, no lock-in.** No agents, no orchestration, no config beyond a two-line rule. It writes exactly one file and adds nothing else to your tool list. The MCP server itself is model-agnostic; cache benefits depend on your provider.
-
-## How It Works
+## How it works
 
 ```
-┌─────────────────────────────┐
-│ 1. Plan mode                │  Agent investigates, debates options,
-│    calls save_plan          │  writes the decisions to PLAN.md.
-└──────────────┬──────────────┘
-               │  PLAN.md on disk
-               ▼
-┌─────────────────────────────┐
-│ 2. Close the task           │  The planning transcript is left behind,
-│                             │  not carried into the next task.
-└──────────────┬──────────────┘
-               │
-               ▼
-┌─────────────────────────────┐
-│ 3. Fresh Act task           │  Reads PLAN.md, executes step by step.
-│    small prompt             │  Stable prefix → better cache reuse.
-└─────────────────────────────┘
+Plan mode          investigate and decide, then call save_plan
+    │
+    ▼
+PLAN.md            review and edit it yourself
+    │
+    ▼
+Fresh Act task     read the plan and execute it step by step
 ```
 
-Sizes are illustrative: a plan is far smaller than the conversation that produced it.
+## Features
 
-## Quick Setup
+### Extremely lightweight
 
-Add to `cline_mcp_settings.json` (Cline → MCP Servers → Configure):
+One tool, `save_plan`, and nothing else. No agents or orchestration, and its tool definition adds almost nothing to your context. The plan itself takes up context according to its length.
+
+### Human in the loop
+
+The plan is a plain Markdown file. Fix a wrong assumption, add a constraint, reorder or delete steps in your editor. **Hand edits use no model tokens**: you don't need to prompt the agent to revise its own plan.
+
+> Make your edits before starting the Act task. Calling `save_plan` again overwrites `PLAN.md`.
+
+### Portable plans
+
+A plan is just a file, so you can:
+
+- hand it to a fresh task, another model or a teammate
+- copy it to another machine or checkout
+- commit it next to the code it produced
+- reuse it for a second attempt
+
+### A detailed roadmap for Act mode
+
+`save_plan` gives Act mode an ordered, written roadmap to follow. For complex tasks, ask Plan mode for a detailed one, with files to change, precise steps, constraints and checks. It can run to hundreds of lines, leaving Act mode less to guess.
+
+### Clean context
+
+The planning transcript stays behind. Act mode starts with the plan, not the debate that produced it, which leaves more room for reading files, running builds and fixing errors, and less stale information to trip over.
+
+### Long, uninterrupted Act sessions
+
+The roadmap lets Act mode work through many steps in one task:
+
+- **Cache reuse:** consecutive turns can build on the same prefix, where your provider supports prompt caching.
+- **Auto-compact:** with Cline's Auto Compact enabled, long runs can be condensed mid-task while `PLAN.md` stays on disk as the source of truth. Compaction rewrites history, so expect some cache misses right after it.
+
+In my Cline + DeepSeek sessions, context usually stays under 80k–100k tokens, and sometimes drops to 30k–50k. Your results depend on the model, settings and task.
+
+### Easy to resume
+
+Task crashed or context got muddled? Start a new Act task and continue from the first unchecked step.
+
+## Quick setup
+
+Requires Node.js 18 or newer. Add this to `cline_mcp_settings.json` (Cline → MCP Servers → Configure):
 
 ```json
 {
@@ -87,22 +85,21 @@ Add to `cline_mcp_settings.json` (Cline → MCP Servers → Configure):
 }
 ```
 
-Local development, from a clone:
+**Windows:** if Cline can't find `npx`, use:
 
 ```json
-{
-  "mcpServers": {
-    "better-plan-mcp": {
-      "command": "node",
-      "args": ["C:/Users/you/Projects/better-plan-mcp/index.js"]
-    }
-  }
-}
+"command": "cmd",
+"args": ["/c", "npx", "-y", "better-plan-mcp"]
 ```
 
-On Windows, if `npx` is not on the PATH Cline sees, use `"command": "cmd", "args": ["/c", "npx", "-y", "better-plan-mcp"]`.
+**Local development:** clone the repo, run `npm install`, then use:
 
-## Recommended Cline Global Rule
+```json
+"command": "node",
+"args": ["C:/Users/you/Projects/better-plan-mcp/index.js"]
+```
+
+## Recommended Cline global rule
 
 Paste into Cline → Rules (global):
 
@@ -117,18 +114,19 @@ Paste into Cline → Rules (global):
   re-plan work that `PLAN.md` already decides unless a step is wrong or blocked.
 ```
 
-## Security Guarantee
+## Security
 
-`save_plan` is path-locked: the target is always `path.resolve(workspacePath, "PLAN.md")`, and the server asserts the basename is `PLAN.md` and the dirname is the resolved workspace root before writing. It cannot write to any other filename, follow a traversal, or touch anything outside the project root. `workspacePath` must be an existing directory.
+`save_plan` writes only to `PLAN.md` in the root of the workspace you pass, which must be an existing directory. It checks the resolved filename and parent directory before writing.
 
-`readOnlyHint: true` is a deliberate, narrow exception to the MCP hint's usual meaning: it is what lets Cline call the tool from Plan mode, and the only thing it can write is the `PLAN.md` it owns and rewrites idempotently.
+The tool is marked `readOnlyHint: true` so that Cline can call it in Plan mode. This is a deliberate exception: it **does** write that one file.
 
 ## Limitations
 
-- Currently tested with Cline + DeepSeek. Other MCP clients, models and providers may work since the server is model-agnostic but the caching benefits have not been independently verified.
-- The handoff needs a fresh Act task. Simply switching modes in the same conversation defeats the whole point.
-- The plan is only as good as the planning session. A vague `PLAN.md` produces a vague implementation.
-- It writes one file and nothing else: no agent orchestration, no step execution, no enforced state. The `- [x]` checkboxes are a convention, not tracked progress.
+- Tested with Cline + DeepSeek. Other clients and providers may work, but cache benefits are unverified.
+- You need to start a fresh Act task. Only switching modes keeps the old conversation.
+- The result is only as good as the plan, so review it.
+- Checkboxes are a convention. The server does not execute steps or track progress.
+- Token and cost savings vary and are not guaranteed.
 
 ## License
 
