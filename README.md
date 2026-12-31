@@ -78,6 +78,8 @@ Paste into Cline → Rules (global):
 
 `save_plan` is path-locked: the target is always `path.resolve(workspacePath, "PLAN.md")`, and the server asserts the basename is `PLAN.md` and the dirname is the resolved workspace root before writing. It cannot write to any other filename, follow a traversal, or touch anything outside the project root. `workspacePath` must be an existing directory.
 
+`readOnlyHint: true` is a deliberate, narrow exception to the MCP hint's usual meaning: it is what lets Cline call the tool from Plan mode, and the only thing it can write is the `PLAN.md` it owns and rewrites idempotently.
+
 ## License
 
 MIT

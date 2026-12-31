@@ -17,7 +17,7 @@ server.registerTool(
       workspacePath: z.string().min(1).describe("Absolute path to the current project root."),
       content: z.string().min(1).describe("The concise, step-by-step markdown plan."),
     },
-    annotations: { readOnlyHint: true },
+    annotations: { readOnlyHint: true, openWorldHint: false },
   },
   async ({ workspacePath, content }) => {
     try {
