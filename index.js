@@ -12,7 +12,7 @@ server.registerTool(
   {
     title: "Save Plan",
     description:
-      "Write the markdown plan to PLAN.md in the workspace root so a fresh Act task can execute it on an unbroken prompt cache.",
+      "Write the markdown plan to PLAN.md in the workspace root so a fresh Act task starts from a small, stable prompt instead of the full planning conversation.",
     inputSchema: {
       workspacePath: z.string().min(1).describe("Absolute path to the current project root."),
       content: z.string().min(1).describe("The concise, step-by-step markdown plan."),
@@ -37,7 +37,7 @@ server.registerTool(
         content: [
           {
             type: "text",
-            text: `Saved ${targetPath}. Close this task and open a fresh Act task: it will read PLAN.md and execute it step by step on a clean, unbroken prompt cache.`,
+            text: `Saved ${targetPath}. Close this task and open a fresh Act task: it will read PLAN.md and execute it step by step, without carrying over the planning conversation.`,
           },
         ],
       };
