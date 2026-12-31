@@ -1,6 +1,6 @@
 {
   "name": "better-plan-mcp",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "MCP server that lets Cline save a plan to PLAN.md so a fresh Act task starts from a small, stable prompt instead of the full planning conversation.",
   "type": "module",
   "bin": {
