@@ -8,7 +8,9 @@
 
 **Plan once. Edit freely. Execute in a clean context.**
 
-An MCP server with exactly one tool, `save_plan`. It turns your Cline planning session into a detailed `PLAN.md` roadmap, so a fresh Act task can implement it without inheriting the whole planning conversation.
+An MCP server with exactly one tool, `save_plan`. It turns your Cline planning session into a step-by-step `PLAN.md` roadmap, so a fresh Act task can implement it without inheriting the whole planning conversation.
+
+> Sibling project: [better-map-mcp](https://github.com/NotOmen/better-map-mcp) caches file and symbol summaries, so your Act task can read just the code it needs.
 
 ## Why
 
@@ -49,13 +51,13 @@ A plan is just a file, so you can:
 - commit it next to the code it produced
 - reuse it for a second attempt
 
-### A detailed roadmap for Act mode
+### A clear roadmap for Act mode
 
 `save_plan` gives Act mode an ordered, written roadmap to follow. For complex tasks, ask Plan mode for a detailed one, with files to change, precise steps, constraints and checks. It can run to hundreds of lines, leaving Act mode less to guess.
 
 ### Clean context
 
-The planning transcript stays behind. Act mode starts with the plan, not the debate that produced it, which leaves more room for reading files, running builds and fixing errors, and less stale information to trip over.
+With the planning transcript left behind, there is more room for reading files, running builds and fixing errors, and less stale information to trip over.
 
 ### Long, uninterrupted Act sessions
 
@@ -64,7 +66,7 @@ The roadmap lets Act mode work through many steps in one task:
 - **Cache reuse:** consecutive turns can build on the same prefix, where your provider supports prompt caching.
 - **Auto-compact:** with Cline's Auto Compact enabled, long runs can be condensed mid-task while `PLAN.md` stays on disk as the source of truth. Compaction rewrites history, so expect some cache misses right after it.
 
-In my Cline + DeepSeek sessions, context usually stays under 80k–100k tokens, and sometimes drops to 30k–50k. Your results depend on the model, settings and task.
+In the author's Cline + DeepSeek sessions, context usually stays under 80k–100k tokens, and sometimes drops to 30k–50k. Your results depend on the model, settings and task.
 
 ### Easy to resume
 
@@ -88,15 +90,27 @@ Requires Node.js 18 or newer. Add this to `cline_mcp_settings.json` (Cline → M
 **Windows:** if Cline can't find `npx`, use:
 
 ```json
-"command": "cmd",
-"args": ["/c", "npx", "-y", "better-plan-mcp"]
+{
+  "mcpServers": {
+    "better-plan-mcp": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "better-plan-mcp"]
+    }
+  }
+}
 ```
 
 **Local development:** clone the repo, run `npm install`, then use:
 
 ```json
-"command": "node",
-"args": ["C:/Users/you/Projects/better-plan-mcp/index.js"]
+{
+  "mcpServers": {
+    "better-plan-mcp": {
+      "command": "node",
+      "args": ["C:/Users/you/Projects/better-plan-mcp/index.js"]
+    }
+  }
+}
 ```
 
 ## Recommended Cline global rule
@@ -123,7 +137,7 @@ The tool is marked `readOnlyHint: true` so that Cline can call it in Plan mode. 
 ## Limitations
 
 - Tested with Cline + DeepSeek. Other clients and providers may work, but cache benefits are unverified.
-- You need to start a fresh Act task. Only switching modes keeps the old conversation.
+- You need to start a fresh Act task. Simply switching from Plan to Act keeps the old conversation.
 - The result is only as good as the plan, so review it.
 - Checkboxes are a convention. The server does not execute steps or track progress.
 - Token and cost savings vary and are not guaranteed.
